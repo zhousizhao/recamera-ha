@@ -1,0 +1,15 @@
+{
+  "domain": "recamera_pro",
+  "name": "reCamera Pro",
+  "codeowners": ["@zhousizhao"],
+  "config_flow": true,
+  "dependencies": ["network"],
+  "documentation": "https://github.com/zhousizhao/recamera-ha",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/zhousizhao/recamera-ha/issues",
+  "loggers": ["recamera_protocol"],
+  "requirements": ["recamera-pro-ha-protocol>=0.1.0"],
+  "version": "1.0.0",
+  "zeroconf": ["_recamera._tcp.local."]
+}
