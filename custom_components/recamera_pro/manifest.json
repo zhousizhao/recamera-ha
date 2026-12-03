@@ -1,6 +1,6 @@
 {
   "domain": "recamera_pro",
-  "name": "reCamera Pro",
+  "name": "reCamera",
   "codeowners": ["@zhousizhao"],
   "config_flow": true,
   "dependencies": ["network"],
