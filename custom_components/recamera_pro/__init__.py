@@ -13,15 +13,12 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     CONF_HOST,
-    CONF_PASSWORD,
-    CONF_USERNAME,
     EVENT_CORE_CONFIG_UPDATE,
     EVENT_HOMEASSISTANT_STOP,
 )
 from homeassistant.core import HomeAssistant, SupportsResponse, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import service
 from homeassistant.helpers.storage import Store
@@ -35,7 +32,6 @@ from recamera_protocol import (
 from .const import (
     ATTR_CAPTURE_OUTPUT,
     ATTR_RECORD_DURATION,
-    CONF_DEVICE_ID,
     CONF_HW_VERSION,
     CONF_MAC_ADDRESS,
     CONF_MODEL,

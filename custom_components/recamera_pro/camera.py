@@ -42,7 +42,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from recamera_protocol import RecameraError
 
-from .const import DOMAIN
 from .coordinator import RecameraCoordinator
 from .entity import RecameraEntity, recamera_service_error
 
@@ -264,13 +263,21 @@ class RecameraCamera(RecameraEntity, Camera):
         """Return the selected device stream URL."""
         return self.coordinator.get_stream_url(self._stream_id)
 
+    async def _async_stream_off_image(self) -> bytes | None:
+        """Return the offline placeholder without blocking the event loop."""
+        if _load_stream_off_image.cache_info().currsize > 0:
+            return _load_stream_off_image()
+        if self.hass is not None:
+            return await self.hass.async_add_executor_job(_load_stream_off_image)
+        return _load_stream_off_image()
+
     @override
     async def async_camera_image(
         self, width: int | None = None, height: int | None = None
     ) -> bytes | None:
         """Return a current still or the offline placeholder when RTSP is off."""
         if not self.is_on:
-            return _load_stream_off_image()
+            return await self._async_stream_off_image()
         return await self._async_refresh_still(width, height)
 
     async def _async_refresh_still(

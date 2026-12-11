@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 
 from homeassistant.components.number import (
     NumberEntity,
@@ -247,7 +248,7 @@ def _numeric_value(value: object) -> float | None:
         number = float(value)
     except (TypeError, ValueError):
         return None
-    return number if number == number and abs(number) != float("inf") else None
+    return number if math.isfinite(number) else None
 
 
 def _video_number_is_supported(

@@ -102,7 +102,6 @@ from recamera_protocol import (
     DetectedClass,
     ResultObservation,
     SourceStatusRecord,
-    normalize_key,
     normalize_source_status,
     parse_result_hub_message,
     stable_class_token,
@@ -2774,6 +2773,7 @@ class RecameraCoordinator(DataUpdateCoordinator[RecameraRuntimeData]):
         """Persist builtin YOLO class metadata."""
         if self._stop.is_set():
             return
+        self._store_dirty = True
         self._store.async_delay_save(
             lambda: self._store_payload(catalog),
             30,
@@ -2833,6 +2833,7 @@ class RecameraCoordinator(DataUpdateCoordinator[RecameraRuntimeData]):
             self._unsub_stop()
             self._unsub_stop = None
         self._stop.set()
+        await super().async_shutdown()
         for task in (
             getattr(self, "_websocket_task", None),
             getattr(self, "_connection_recovery_task", None),
@@ -2853,9 +2854,23 @@ class RecameraCoordinator(DataUpdateCoordinator[RecameraRuntimeData]):
         self._stale_task = None
         self._firmware_reboot_task = None
         await self.capture_controller.async_shutdown()
-        _cancel_pending_store_save(getattr(self, "_store", None))
+        store = getattr(self, "_store", None)
+        if getattr(self, "_store_dirty", False) and store is not None:
+            self._store_dirty = False
+            try:
+                await store.async_save(self._store_payload())
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug(
+                    "Unable to flush reCamera store during shutdown: %s", err
+                )
+        _cancel_pending_store_save(store)
         await self._close_websocket()
         await self.client.async_close()
+        if (
+            self._client_session is not None
+            and not self._client_session.closed
+        ):
+            await self._client_session.close()
         self._client_session = None
 
 

@@ -13,7 +13,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
-from .const import DOMAIN, OTA_RELEASE_PAGE_URL
+from .const import OTA_RELEASE_PAGE_URL
 from .coordinator import RecameraCoordinator
 from recamera_protocol import (
     RecameraAuthenticationError,

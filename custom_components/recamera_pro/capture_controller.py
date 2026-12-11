@@ -244,7 +244,7 @@ class CaptureController:
             operation.state = CaptureState.IDLE
             self._record_history(operation, success=True)
             return {"capture": completed}
-        except (RecameraConnectionError, RecameraProtocolError) as err:
+        except (RecameraConnectionError, RecameraProtocolError):
             try:
                 completed = await self._async_reconcile_snapshot(
                     operation
@@ -365,7 +365,7 @@ class CaptureController:
                 self._record_history(operation, success=False)
                 self._operation = None
                 raise
-            except (RecameraConnectionError, RecameraProtocolError) as err:
+            except (RecameraConnectionError, RecameraProtocolError):
                 operation.state = CaptureState.UNKNOWN
                 operation.error = "start_status_unconfirmed"
                 self._monitor_task = self.hass.async_create_background_task(

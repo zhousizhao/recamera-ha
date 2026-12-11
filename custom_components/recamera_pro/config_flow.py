@@ -22,7 +22,6 @@ from homeassistant.const import (
     CONF_PASSWORD,
     CONF_USERNAME,
 )
-from homeassistant.components import network
 from homeassistant.components import zeroconf as ha_zeroconf
 from homeassistant.core import callback
 from homeassistant.helpers import discovery_flow, selector
