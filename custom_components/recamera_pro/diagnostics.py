@@ -16,6 +16,8 @@ SENSITIVE_KEYS = {
     "apikey",
     "authorization",
     "cookie",
+    "device_id",
+    "discovery_id",
     "host",
     "mac_address",
     "password",

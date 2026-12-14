@@ -218,39 +218,53 @@ def _option_error_key(error: RecameraError) -> str:
     return "unknown"
 
 
+_PASSWORD_SELECTOR = selector.TextSelector(
+    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+)
+
+
 def _video_form_values(
-    stream: str,
     encode: dict[str, Any],
     suggested: dict[str, Any] | None,
-    resolutions: list[str],
-) -> dict[str, Any]:
-    """Normalize device and submitted video values for form defaults."""
-    values = suggested or {}
+) -> dict[str, Any] | None:
+    """Return camera-reported or submitted video values without fake defaults."""
+    if suggested is not None:
+        try:
+            resolution = str(suggested["resolution"]).strip()
+            frame_rate = int(suggested["frame_rate"])
+            max_bitrate = int(suggested["max_bitrate"])
+            gop = int(suggested["gop"])
+            codec = str(suggested["codec"]).strip()
+        except (KeyError, TypeError, ValueError):
+            return None
+    else:
+        required = (
+            "sResolution",
+            "sFrameRate",
+            "iMaxRate",
+            "iGOP",
+            "sOutputDataType",
+        )
+        if not isinstance(encode, dict) or any(
+            encode.get(key) is None for key in required
+        ):
+            return None
+        try:
+            resolution = str(encode["sResolution"]).strip()
+            frame_rate = int(encode["sFrameRate"])
+            max_bitrate = int(encode["iMaxRate"])
+            gop = int(encode["iGOP"])
+            codec = str(encode["sOutputDataType"]).strip()
+        except (TypeError, ValueError):
+            return None
+    if not resolution or not codec:
+        return None
     return {
-        "resolution": str(
-            values.get(
-                "resolution",
-                encode.get("sResolution", resolutions[0]),
-            )
-        ),
-        "frame_rate": values.get(
-            "frame_rate",
-            encode.get("sFrameRate", 30),
-        ),
-        "max_bitrate": values.get(
-            "max_bitrate",
-            encode.get("iMaxRate", 8192 if stream == "main" else 2048),
-        ),
-        "gop": values.get(
-            "gop",
-            encode.get("iGOP", 30),
-        ),
-        "codec": str(
-            values.get(
-                "codec",
-                encode.get("sOutputDataType", "H.264"),
-            )
-        ),
+        "resolution": resolution,
+        "frame_rate": frame_rate,
+        "max_bitrate": max_bitrate,
+        "gop": gop,
+        "codec": codec,
     }
 
 
@@ -402,16 +416,22 @@ class RecameraProOptionsFlow(OptionsFlowWithReload):
                             "invalid_appmgr_response"
                         )
             except RecameraError as err:
-                errors["base"] = _option_error_key(err)
+                return self.async_abort(reason=_option_error_key(err))
+            if not values:
+                return self.async_abort(reason="motion_config_unavailable")
+
+        specs = motion_option_specs(values)
+        if not specs:
+            return self.async_abort(reason="motion_config_unavailable")
 
         data_schema: dict[vol.Marker, selector.Selector] = {}
-        for spec in motion_option_specs(values):
+        for spec in specs:
+            if spec.key not in values:
+                return self.async_abort(reason="invalid_appmgr_response")
             try:
-                default = spec.coerce(
-                    values.get(spec.key, spec.default)
-                )
+                default = spec.coerce(values[spec.key])
             except (TypeError, ValueError):
-                default = spec.default
+                return self.async_abort(reason="invalid_appmgr_response")
             config = {
                 "min": spec.minimum,
                 "max": spec.maximum,
@@ -453,12 +473,8 @@ class RecameraProOptionsFlow(OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         """Show or apply one stream's encoder settings."""
         coordinator = getattr(self.config_entry, "runtime_data", None)
-        profile = (
-            coordinator.data.media_profiles.get(stream, {})
-            if coordinator is not None and coordinator.data is not None
-            else {}
-        )
-        encode = profile.get("encode") or {}
+        stream_id = 0 if stream == "main" else 1
+        encode: dict[str, Any] = {}
         if user_input is not None:
             suggested = user_input
             try:
@@ -466,7 +482,6 @@ class RecameraProOptionsFlow(OptionsFlowWithReload):
                 selected_frame_rate = str(
                     int(user_input["frame_rate"])
                 )
-                stream_id = 0 if stream == "main" else 1
                 if not supports_frame_rate(
                     stream_id,
                     selected_resolution,
@@ -492,7 +507,7 @@ class RecameraProOptionsFlow(OptionsFlowWithReload):
                     )
                     try:
                         await client.async_update_stream_encode(
-                            0 if stream == "main" else 1,
+                            stream_id,
                             resolution=selected_resolution,
                             frame_rate=selected_frame_rate,
                             max_bitrate=int(user_input["max_bitrate"]),
@@ -509,19 +524,35 @@ class RecameraProOptionsFlow(OptionsFlowWithReload):
                     data=dict(self.config_entry.options)
                 )
 
-        stream_id = 0 if stream == "main" else 1
+        if suggested is None:
+            try:
+                if coordinator is not None:
+                    encode = await coordinator.client.async_get_stream_encode(
+                        stream_id
+                    )
+                else:
+                    client = RecameraDeviceClient(
+                        str(self.config_entry.data[CONF_HOST]),
+                        str(self.config_entry.data[CONF_USERNAME]),
+                        str(self.config_entry.data[CONF_PASSWORD]),
+                    )
+                    try:
+                        encode = await client.async_get_stream_encode(
+                            stream_id
+                        )
+                    finally:
+                        await client.async_close()
+            except RecameraError as err:
+                return self.async_abort(reason=_option_error_key(err))
+
         resolutions = list(supported_resolutions(stream_id))
         bitrate_min, bitrate_max = bitrate_range(stream_id) or (0, 0)
-        values = _video_form_values(
-            stream,
-            encode,
-            suggested,
-            resolutions,
-        )
-        try:
-            current_frame_rate = int(values["frame_rate"])
-        except (TypeError, ValueError):
-            current_frame_rate = 30
+        values = _video_form_values(encode, suggested)
+        if values is None:
+            return self.async_abort(reason="invalid_video_response")
+        if values["resolution"] not in resolutions:
+            resolutions.insert(0, values["resolution"])
+        current_frame_rate = int(values["frame_rate"])
         return self.async_show_form(
             step_id=f"{stream}_stream",
             data_schema=vol.Schema(
@@ -902,7 +933,7 @@ class RecameraProConfigFlow(ConfigFlow, domain=DOMAIN):
                 {
                     vol.Required(CONF_HOST): str,
                     vol.Required(CONF_USERNAME, default="admin"): str,
-                    vol.Required(CONF_PASSWORD): str,
+                    vol.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
                 }
             ),
             errors=errors,
@@ -1594,7 +1625,7 @@ class RecameraProConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(
                         CONF_USERNAME, default="admin"
                     ): str,
-                    vol.Required(CONF_PASSWORD): str,
+                    vol.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
                 }
             ),
             errors=errors,
@@ -1661,7 +1692,7 @@ class RecameraProConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_USERNAME, "admin"
                         ),
                     ): str,
-                    vol.Required(CONF_PASSWORD): str,
+                    vol.Required(CONF_PASSWORD): _PASSWORD_SELECTOR,
                 }
             ),
             errors=errors,
@@ -1731,7 +1762,9 @@ class RecameraProConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_USERNAME, "admin"
                         ),
                     ): str,
-                    vol.Optional(CONF_PASSWORD, default=""): str,
+                    vol.Optional(
+                        CONF_PASSWORD, default=""
+                    ): _PASSWORD_SELECTOR,
                 }
             ),
             errors=errors,

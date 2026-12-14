@@ -56,7 +56,46 @@
     }
   },
   "options": {
-    "abort": {},
+    "abort": {
+      "cannot_connect": "Cannot connect to the device.",
+      "invalid_video_bitrate": "The selected bitrate is not supported.",
+      "invalid_video_codec": "The selected video codec is not supported.",
+      "invalid_video_frame_rate": "The selected frame rate is not supported at this resolution.",
+      "invalid_video_gop": "The selected keyframe interval is not supported.",
+      "invalid_video_resolution": "The selected resolution is not supported.",
+      "firmware_busy": "Another firmware operation is already in progress.",
+      "device_busy": "The device is busy. Wait for the current operation to finish and retry.",
+      "invalid_appmgr_response": "The device returned invalid application configuration.",
+      "app_center_lifecycle_unavailable": "The device App Center cannot change this system App. Use its compatible lifecycle API.",
+      "motion_app_not_installed": "The motion-detect App is not installed on the device.",
+      "motion_config_unavailable": "The motion detection configuration is not currently available from the device.",
+      "motion_config_not_applied": "The device did not apply the requested motion detection settings.",
+      "app_operation_failed": "The device reported that the App operation failed.",
+      "app_operation_timeout": "Timed out waiting for the device App operation.",
+      "invalid_motion_config": "The motion detection setting is outside the supported range.",
+      "motion_state_not_confirmed": "The device did not confirm the requested motion detection state.",
+      "motion_transition_timeout": "Motion detection did not finish changing state within 30 seconds.",
+      "motion_transition_in_progress": "Motion detection is already changing state. Wait for the current operation to finish.",
+      "invalid_image_response": "The device returned invalid image configuration.",
+      "invalid_image_section": "The requested image configuration section is invalid.",
+      "invalid_image_day_night_option": "The selected day/night mode is invalid.",
+      "invalid_image_hdr_option": "The selected HDR mode is invalid.",
+      "invalid_image_anti_flicker": "The selected anti-flicker mode is invalid.",
+      "image_scene_busy": "The device Web UI is editing an image scene. Save or close it before retrying.",
+      "image_scene_save_failed": "The device did not save the image scene changes.",
+      "image_scene_exit_failed": "The image changes were saved, but the device did not exit scene editing mode.",
+      "image_update_failed": "The device rejected the image configuration update.",
+      "image_update_not_applied": "The device did not apply the requested image settings.",
+      "unknown": "Unexpected error.",
+      "video_rtsp_restore_failed": "The video settings changed, but live streaming could not be restored.",
+      "video_update_failed": "The device rejected the video settings.",
+      "video_update_not_applied": "The device did not apply the requested video settings.",
+      "connection_error": "Cannot connect to the device.",
+      "invalid_auth": "The device rejected the saved credentials. Reauthenticate the integration.",
+      "protocol_error": "The device returned an invalid response.",
+      "session_expired": "The device session expired. Reauthenticate the integration.",
+      "invalid_video_response": "The device returned incomplete or invalid video encoding settings."
+    },
     "error": {
       "cannot_connect": "Cannot connect to the device.",
       "invalid_video_bitrate": "The selected bitrate is not supported.",
@@ -508,6 +547,9 @@
     },
     "firmware_reboot_state_invalid": {
       "message": "The pending firmware operation has no valid start time. Start the update again."
+    },
+    "rtsp_protocol_conflict": {
+      "message": "Cannot enable RTSP while another streaming protocol (RTMP, ONVIF, or Multicast) is active on this stream. Disable the other protocol on the camera first."
     }
   },
   "entity": {

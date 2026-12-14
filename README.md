@@ -11,7 +11,7 @@ Local Home Assistant integration for **Seeed Studio reCamera Pro** AI cameras ov
 ### Features
 
 - **Auto-discovery & Manual Setup**: Zeroconf (`_recamera._tcp.local.`) discovery with hardware identity verification (`serial_number` / `mac_address`).
-- **Live Camera Streams**: Sub stream (enabled by default) and Main stream (disabled by default) via Home Assistant WebRTC/HLS, with stream on/off switches and offline placeholder support.
+- **Live Camera Streams**: Sub stream (enabled by default) and Main stream (disabled by default) via Home Assistant WebRTC/HLS, with stream on/off switches and offline placeholder support. Note: camera firmware allows only one active streaming protocol per stream; enabling RTSP is refused while RTMP, ONVIF, or Multicast is enabled on that stream.
 - **Built-in AI Detection & Audio Events**: YOLO object detection (`event` + configurable `binary_sensor` classes), `acousticslab` sound recognition events, and recent detection/confidence/source-status sensors.
 - **Motion Detection & Tuning**: Motion detection switch, active binary sensor, events, and adjustable thresholds (`number` / `select` entities and integration **Configure** options).
 - **Device-Native Capture Actions**: `recamera_pro.capture_device_snapshot`, `recamera_pro.start_device_recording`, and `recamera_pro.stop_device_capture` saving directly to `/mnt` storage.
@@ -45,7 +45,7 @@ Local Home Assistant integration for **Seeed Studio reCamera Pro** AI cameras ov
 ### 主要功能
 
 - **自动发现与手动添加**：支持 Zeroconf（`_recamera._tcp.local.`）自动发现与硬件身份校验（序列号 / MAC）。
-- **双码流实时视频**：子码流（默认启用）与主码流（默认禁用），支持 WebRTC/HLS 播放、RTSP 开关及关流离线占位图。
+- **双码流实时视频**：子码流（默认启用）与主码流（默认禁用），支持 WebRTC/HLS 播放、RTSP 开关及关流离线占位图。注意：设备固件同一码流仅支持启用一种推流协议；若该码流当前启用了 RTMP、ONVIF 或组播（Multicast），启用 RTSP 会被拒绝，请先在设备端关闭其他协议。
 - **内置 AI 视觉与声音识别**：YOLO 目标检测事件与可选追踪类别二元传感器、`acousticslab` 声音识别事件，以及最近识别目标/置信度/视觉源状态传感器。
 - **移动侦测与参数调节**：移动侦测开关、二元传感器、事件与多维参数调节（`number` / `select` 实体及集成选项菜单）。
 - **设备原生拍照与录像**：提供 `recamera_pro.capture_device_snapshot`、`recamera_pro.start_device_recording`、`recamera_pro.stop_device_capture` 动作，直接保存到设备 `/mnt` 存储。

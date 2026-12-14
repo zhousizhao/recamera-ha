@@ -2625,28 +2625,9 @@ class RecameraCoordinator(DataUpdateCoordinator[RecameraRuntimeData]):
             ):
                 await stop_cb()
         stream_id = stream_map[stream]
-        if hasattr(self.client, "async_set_rtsp_stream_enabled"):
-            updated = await self.client.async_set_rtsp_stream_enabled(
-                stream_id, enabled
-            )
-        else:
-            current = await self.client.async_get_stream(stream_id)
-            rtsp = current.get("rtsp") or {}
-            desired = 1 if enabled else 0
-            payload: dict[str, Any] = {
-                key: dict(value) if isinstance(value, dict) else value
-                for key, value in current.items()
-            }
-            payload["rtsp"] = {**rtsp, "iEnabled": desired}
-            if enabled:
-                for other_key in ("rtmp", "onvif", "muticast", "multicast"):
-                    other = payload.get(other_key)
-                    if isinstance(other, dict) and "iEnabled" in other:
-                        payload[other_key] = {**other, "iEnabled": 0}
-            await self.client.async_post_json(
-                f"/video/{stream_id}/stream", payload
-            )
-            updated = await self.client.async_get_stream(stream_id)
+        updated = await self.client.async_set_rtsp_stream_enabled(
+            stream_id, enabled
+        )
         if not isinstance(getattr(self, "_cached_stream_info", None), dict):
             self._cached_stream_info = {}
         self._cached_stream_info[stream] = dict(updated)
@@ -2866,11 +2847,6 @@ class RecameraCoordinator(DataUpdateCoordinator[RecameraRuntimeData]):
         _cancel_pending_store_save(store)
         await self._close_websocket()
         await self.client.async_close()
-        if (
-            self._client_session is not None
-            and not self._client_session.closed
-        ):
-            await self._client_session.close()
         self._client_session = None
 
 

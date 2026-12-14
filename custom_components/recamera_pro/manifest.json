@@ -9,7 +9,7 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/zhousizhao/recamera-ha/issues",
   "loggers": ["recamera_protocol"],
-  "requirements": ["recamera-pro-ha-protocol>=0.1.0"],
-  "version": "1.0.1",
+  "requirements": ["recamera-pro-ha-protocol>=0.1.1"],
+  "version": "1.0.2",
   "zeroconf": ["_recamera._tcp.local."]
 }
